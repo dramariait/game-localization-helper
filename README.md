@@ -1,7 +1,5 @@
 # 🎮 Game Localization Helper
 
-A simple Python project created while learning programming and exploring game localization.
-
 ## About
 
 This project simulates a small localization helper that translates common game interface terms from English to Brazilian Portuguese.
