@@ -40,17 +40,47 @@ def buscar_termo(termo):
     else:
         print("Nenhum resultado encontrado.")
 
+def tarefas_traducao():
+    cursor.execute("""
+        SELECT Projects.project_name,
+               TranslationTasks.idioma_origem,
+               TranslationTasks.idioma_destino,
+               TranslationTasks.status,
+               TranslationTasks.prazo
+        FROM TranslationTasks
+        JOIN Projects
+        ON TranslationTasks.project_id = Projects.project_id
+    """)
+
+    resultados = cursor.fetchall()
+
+    for linha in resultados:
+        print("Projeto:", linha[0])
+        print("Idioma:", linha[1], "→", linha[2])
+        print("Status:", linha[3])
+        print("Prazo:", linha[4])
+        print()
+
 print("================================")
 print("       LOCALIZATION HUB")
 print("================================")
 
 while True:
-    termo = input("🔎 Digite um termo para buscar (ou 'sair'): ")
+    opcao = input("1 - Buscar termo\n2 - Ver tarefas\n3 - Sair\n")
 
-    if termo.lower() == "sair":
+    if opcao == "1":
+        termo = input("🔎 Digite um termo para buscar: ")
+        buscar_termo(termo)
+
+    elif opcao == "2":
+        tarefas_traducao()
+
+    elif opcao == "3":
         break
 
-    buscar_termo(termo)
-    
+    else:
+        print("Opção inválida.")
+
+
 cursor.close()
 conexao.close()
