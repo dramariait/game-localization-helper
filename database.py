@@ -1,9 +1,13 @@
 import mysql.connector
 
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 conexao = mysql.connector.connect(
     host="localhost",
     user="root",
-    password="@Renzinho17@",
+    password=os.getenv("DB_PASSWORD"),
     database="localizationhub"
 )
 
