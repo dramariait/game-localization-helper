@@ -1,28 +1,32 @@
 import mysql.connector
+import pandas as pd
 
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
-conexao = mysql.connector.connect(
-    host="localhost",
-    user="root",
-    password=os.getenv("DB_PASSWORD"),
-    database="localizationhub"
-)
 
-cursor = conexao.cursor()
+def conectar_banco():
+    conexao = mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password=os.getenv("DB_PASSWORD"),
+        database="localizationhub"
+    )
+
+    return conexao
 
 
 def buscar_termo(termo):
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
     cursor.execute("""
-        SELECT Glossary.*, Projects.project_name
-        FROM Glossary
-        JOIN Projects
-        ON Glossary.project_id = Projects.project_id
-        WHERE Glossary.termo_original LIKE %s
-           OR Glossary.traducao LIKE %s
-           OR Glossary.contexto LIKE %s
+        SELECT *
+        FROM vw_glossary_completo
+        WHERE termo_original LIKE %s
+           OR traducao LIKE %s
+           OR contexto LIKE %s
     """, (f"%{termo}%", f"%{termo}%", f"%{termo}%"))
 
     resultados = cursor.fetchall()
@@ -31,16 +35,23 @@ def buscar_termo(termo):
         print("Resultados encontrados:", len(resultados))
 
         for linha in resultados:
-            print("Termo:", linha[2])
-            print("Tradução:", linha[3])
-            print("Idioma:", linha[4], "→", linha[5])
-            print("Contexto:", linha[6])
-            print("Projeto:", linha[7])
+            print("Termo:", linha[0])
+            print("Tradução:", linha[1])
+            print("Idioma:", linha[2], "→", linha[3])
+            print("Contexto:", linha[4])
+            print("Projeto:", linha[5])
             print()
     else:
         print("Nenhum resultado encontrado.")
 
+    cursor.close()
+    conexao.close()
+
+
 def tarefas_traducao():
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
     cursor.execute("""
         SELECT Projects.project_name,
                TranslationTasks.idioma_origem,
@@ -61,26 +72,134 @@ def tarefas_traducao():
         print("Prazo:", linha[4])
         print()
 
-print("================================")
-print("       LOCALIZATION HUB")
-print("================================")
+    cursor.close()
+    conexao.close()
 
-while True:
-    opcao = input("1 - Buscar termo\n2 - Ver tarefas\n3 - Sair\n")
 
-    if opcao == "1":
-        termo = input("🔎 Digite um termo para buscar: ")
-        buscar_termo(termo)
+def listar_projeto(nome_projeto):
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
 
-    elif opcao == "2":
-        tarefas_traducao()
+    cursor.execute("""
+        SELECT *
+        FROM vw_glossary_completo
+        WHERE project_name LIKE %s
+    """, (f"%{nome_projeto}%",))
 
-    elif opcao == "3":
-        break
+    resultados = cursor.fetchall()
 
+    if resultados:
+        print("Termos encontrados:", len(resultados))
+
+        for linha in resultados:
+            print("Termo:", linha[0])
+            print("Tradução:", linha[1])
+            print("Idioma:", linha[2], "→", linha[3])
+            print("Contexto:", linha[4])
+            print("Projeto:", linha[5])
+            print()
     else:
-        print("Opção inválida.")
+        print("Nenhum termo encontrado nesse projeto.")
 
+    cursor.close()
+    conexao.close()
 
-cursor.close()
-conexao.close()
+def exportar_glossario():
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    cursor.execute("SELECT * FROM vw_glossary_completo")
+
+    resultados = cursor.fetchall()
+
+    colunas = [
+        "termo_original",
+        "traducao",
+        "idioma_origem",
+        "idioma_destino",
+        "contexto",
+        "projeto"
+    ]
+
+    df = pd.DataFrame(resultados, columns=colunas)
+
+    df.to_csv("glossario.csv", index=False)
+
+    print("Glossário exportado com sucesso!")
+
+    cursor.close()
+    conexao.close()
+
+def adicionar_termo(project_id, termo_original, traducao, idioma_origem, idioma_destino, contexto):
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        INSERT INTO Glossary (
+            project_id,
+            termo_original,
+            traducao,
+            idioma_origem,
+            idioma_destino,
+            contexto
+        )
+        VALUES (%s, %s, %s, %s, %s, %s)
+    """, (
+        project_id,
+        termo_original,
+        traducao,
+        idioma_origem,
+        idioma_destino,
+        contexto
+    ))
+
+    conexao.commit()
+
+    print("Termo adicionado com sucesso!")
+
+    cursor.close()
+    conexao.close()
+
+def atualizar_termo(glossary_id, termo_original, traducao, idioma_origem, idioma_destino, contexto):
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        UPDATE Glossary
+        SET termo_original = %s,
+            traducao = %s,
+            idioma_origem = %s,
+            idioma_destino = %s,
+            contexto = %s
+        WHERE glossary_id = %s
+    """, (
+        termo_original,
+        traducao,
+        idioma_origem,
+        idioma_destino,
+        contexto,
+        glossary_id
+    ))
+
+    conexao.commit()
+
+    print("Termo atualizado com sucesso!")
+
+    cursor.close()
+    conexao.close()
+
+def excluir_termo(glossary_id):
+    conexao = conectar_banco()
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        DELETE FROM Glossary
+        WHERE glossary_id = %s
+    """, (glossary_id,))
+
+    conexao.commit()
+
+    print("Termo excluído com sucesso!")
+
+    cursor.close()
+    conexao.close()
