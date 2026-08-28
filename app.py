@@ -35,45 +35,57 @@ while True:
 
     elif opcao == "5":
         project_id = int(input("ID do projeto: "))
-        termo_original = input("Termo original: ")
-        traducao = input("Tradução: ")
-        idioma_origem = input("Idioma de origem: ")
-        idioma_destino = input("Idioma de destino: ")
-        contexto = input("Contexto: ")
 
-        database.adicionar_termo(
-            project_id,
-            termo_original,
-            traducao,
-            idioma_origem,
-            idioma_destino,
-            contexto
-        )
+        if database.projeto_existe(project_id):
+            termo_original = input("Termo original: ")
+            traducao = input("Tradução: ")
+            idioma_origem = input("Idioma de origem: ")
+            idioma_destino = input("Idioma de destino: ")
+            contexto = input("Contexto: ")
+
+            database.adicionar_termo(
+                project_id,
+                termo_original,
+                traducao,
+                idioma_origem,
+                idioma_destino,
+                contexto
+            )
+        else:
+            print("Projeto não encontrado. Termo não foi adicionado.")
 
     elif opcao == "6":
         glossary_id = int(input("ID do termo que deseja atualizar: "))
-        termo_original = input("Novo termo original: ")
-        traducao = input("Nova tradução: ")
-        idioma_origem = input("Novo idioma de origem: ")
-        idioma_destino = input("Novo idioma de destino: ")
-        contexto = input("Novo contexto: ")
 
-        database.atualizar_termo(
-            glossary_id,
-            termo_original,
-            traducao,
-            idioma_origem,
-            idioma_destino,
-            contexto
-        )
+        if database.termo_existe(glossary_id):
+            termo_original = input("Novo termo original: ")
+            traducao = input("Nova tradução: ")
+            idioma_origem = input("Novo idioma de origem: ")
+            idioma_destino = input("Novo idioma de destino: ")
+            contexto = input("Novo contexto: ")
+
+            database.atualizar_termo(
+                glossary_id,
+                termo_original,
+                traducao,
+                idioma_origem,
+                idioma_destino,
+                contexto
+            )
+        else:
+            print("Termo não encontrado. Nada foi atualizado.")
 
     elif opcao == "7":
         glossary_id = int(input("ID do termo que deseja excluir: "))
 
-        database.excluir_termo(glossary_id)
+        if database.termo_existe(glossary_id):
+            database.excluir_termo(glossary_id)
+        else:
+            print("Termo não encontrado. Nada foi excluído.")
 
     elif opcao == "8":
         break
 
     else:
         print("Opção inválida.")
+        

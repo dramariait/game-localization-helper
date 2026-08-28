@@ -1,24 +1,78 @@
 import mysql.connector
-import pandas as pd
 
 from dotenv import load_dotenv
 import os
+import pandas as pd
 
 load_dotenv()
 
-def conectar_banco():
-    conexao = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password=os.getenv("DB_PASSWORD"),
-        database="localizationhub"
-    )
 
-    return conexao
+def conectar_banco():
+    try:
+        conexao = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password=os.getenv("DB_PASSWORD"),
+            database="localizationhub"
+        )
+
+        return conexao
+
+    except mysql.connector.Error:
+        print("Erro ao conectar ao banco de dados.")
+        return None
+
+
+def projeto_existe(project_id):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return False
+
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        SELECT project_id
+        FROM Projects
+        WHERE project_id = %s
+    """, (project_id,))
+
+    projeto = cursor.fetchone()
+
+    cursor.close()
+    conexao.close()
+
+    return projeto is not None
+
+
+def termo_existe(glossary_id):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return False
+
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        SELECT glossary_id
+        FROM Glossary
+        WHERE glossary_id = %s
+    """, (glossary_id,))
+
+    termo = cursor.fetchone()
+
+    cursor.close()
+    conexao.close()
+
+    return termo is not None
 
 
 def buscar_termo(termo):
     conexao = conectar_banco()
+
+    if conexao is None:
+        return
+
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -50,6 +104,10 @@ def buscar_termo(termo):
 
 def tarefas_traducao():
     conexao = conectar_banco()
+
+    if conexao is None:
+        return
+
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -78,6 +136,10 @@ def tarefas_traducao():
 
 def listar_projeto(nome_projeto):
     conexao = conectar_banco()
+
+    if conexao is None:
+        return
+
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -104,8 +166,13 @@ def listar_projeto(nome_projeto):
     cursor.close()
     conexao.close()
 
+
 def exportar_glossario():
     conexao = conectar_banco()
+
+    if conexao is None:
+        return
+
     cursor = conexao.cursor()
 
     cursor.execute("SELECT * FROM vw_glossary_completo")
@@ -130,8 +197,13 @@ def exportar_glossario():
     cursor.close()
     conexao.close()
 
+
 def adicionar_termo(project_id, termo_original, traducao, idioma_origem, idioma_destino, contexto):
     conexao = conectar_banco()
+
+    if conexao is None:
+        return
+
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -160,8 +232,13 @@ def adicionar_termo(project_id, termo_original, traducao, idioma_origem, idioma_
     cursor.close()
     conexao.close()
 
+
 def atualizar_termo(glossary_id, termo_original, traducao, idioma_origem, idioma_destino, contexto):
     conexao = conectar_banco()
+
+    if conexao is None:
+        return
+
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -188,8 +265,13 @@ def atualizar_termo(glossary_id, termo_original, traducao, idioma_origem, idioma
     cursor.close()
     conexao.close()
 
+
 def excluir_termo(glossary_id):
     conexao = conectar_banco()
+
+    if conexao is None:
+        return
+
     cursor = conexao.cursor()
 
     cursor.execute("""
