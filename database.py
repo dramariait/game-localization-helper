@@ -71,7 +71,7 @@ def buscar_termo(termo):
     conexao = conectar_banco()
 
     if conexao is None:
-        return
+        return []
 
     cursor = conexao.cursor()
 
@@ -85,21 +85,65 @@ def buscar_termo(termo):
 
     resultados = cursor.fetchall()
 
-    if resultados:
-        print("Resultados encontrados:", len(resultados))
+    cursor.close()
+    conexao.close()
 
-        for linha in resultados:
-            print("Termo:", linha[0])
-            print("Tradução:", linha[1])
-            print("Idioma:", linha[2], "→", linha[3])
-            print("Contexto:", linha[4])
-            print("Projeto:", linha[5])
-            print()
-    else:
-        print("Nenhum resultado encontrado.")
+    return resultados
+
+def listar_glossario():
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return []
+
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM vw_glossary_completo
+    """)
+
+    resultados = cursor.fetchall()
 
     cursor.close()
     conexao.close()
+
+    return resultados
+
+
+def atualizar_termo(glossary_id, termo_original, traducao, idioma_origem, idioma_destino, contexto):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        print("ERRO: conexão não foi criada")
+        return False
+
+    cursor = conexao.cursor()
+
+    cursor.execute("""
+        UPDATE Glossary
+        SET termo_original = %s,
+            traducao = %s,
+            idioma_origem = %s,
+            idioma_destino = %s,
+            contexto = %s
+        WHERE glossary_id = %s
+    """, (
+        termo_original,
+        traducao,
+        idioma_origem,
+        idioma_destino,
+        contexto,
+        glossary_id
+    ))
+
+    conexao.commit()
+
+    cursor.close()
+    conexao.close()
+
+    return True
+
 
 
 def tarefas_traducao():
@@ -202,7 +246,7 @@ def adicionar_termo(project_id, termo_original, traducao, idioma_origem, idioma_
     conexao = conectar_banco()
 
     if conexao is None:
-        return
+        return False
 
     cursor = conexao.cursor()
 
@@ -227,50 +271,16 @@ def adicionar_termo(project_id, termo_original, traducao, idioma_origem, idioma_
 
     conexao.commit()
 
-    print("Termo adicionado com sucesso!")
-
     cursor.close()
     conexao.close()
 
-
-def atualizar_termo(glossary_id, termo_original, traducao, idioma_origem, idioma_destino, contexto):
-    conexao = conectar_banco()
-
-    if conexao is None:
-        return
-
-    cursor = conexao.cursor()
-
-    cursor.execute("""
-        UPDATE Glossary
-        SET termo_original = %s,
-            traducao = %s,
-            idioma_origem = %s,
-            idioma_destino = %s,
-            contexto = %s
-        WHERE glossary_id = %s
-    """, (
-        termo_original,
-        traducao,
-        idioma_origem,
-        idioma_destino,
-        contexto,
-        glossary_id
-    ))
-
-    conexao.commit()
-
-    print("Termo atualizado com sucesso!")
-
-    cursor.close()
-    conexao.close()
-
+    return True
 
 def excluir_termo(glossary_id):
     conexao = conectar_banco()
 
     if conexao is None:
-        return
+        return False
 
     cursor = conexao.cursor()
 
@@ -281,7 +291,135 @@ def excluir_termo(glossary_id):
 
     conexao.commit()
 
-    print("Termo excluído com sucesso!")
+    cursor.close()
+    conexao.close()
+
+    return True
+
+def listar_perguntas(project_id):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return []
+
+    cursor = conexao.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT * FROM Questions WHERE project_id = %s",
+        (project_id,)
+    )
+
+    perguntas = cursor.fetchall()
 
     cursor.close()
     conexao.close()
+
+    return perguntas
+
+def buscar_pergunta(question_id):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return None
+
+    cursor = conexao.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT * FROM Questions WHERE question_id = %s",
+        (question_id,)
+    )
+
+    pergunta = cursor.fetchone()
+
+    cursor.close()
+    conexao.close()
+
+    return pergunta
+
+def registrar_resposta(
+    user_id,
+    question_id,
+    resposta_escolhida,
+    acertou,
+    xp_ganho
+):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return False
+
+    cursor = conexao.cursor()
+
+    cursor.execute(
+        """
+        INSERT INTO UserAnswers (
+            user_id,
+            question_id,
+            resposta_escolhida,
+            acertou,
+            xp_ganho
+        )
+        VALUES (%s, %s, %s, %s, %s)
+        """,
+        (
+            user_id,
+            question_id,
+            resposta_escolhida,
+            acertou,
+            xp_ganho
+        )
+    )
+
+    conexao.commit()
+
+    cursor.close()
+    conexao.close()
+
+    return True
+
+def adicionar_xp(user_id, xp_ganho):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return False
+
+    cursor = conexao.cursor()
+
+    cursor.execute(
+        """
+        UPDATE UserProgress
+        SET xp_total = xp_total + %s
+        WHERE user_id = %s
+        """,
+        (xp_ganho, user_id)
+    )
+
+    conexao.commit()
+
+    cursor.close()
+    conexao.close()
+
+    return True
+
+def criar_usuario(user_id):
+    conexao = conectar_banco()
+
+    if conexao is None:
+        return False
+
+    cursor = conexao.cursor()
+
+    cursor.execute(
+        """
+        INSERT IGNORE INTO UserProgress (user_id, xp_total)
+        VALUES (%s, 0)
+        """,
+        (user_id,)
+    )
+
+    conexao.commit()
+
+    cursor.close()
+    conexao.close()
+
+    return True
